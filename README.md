@@ -37,11 +37,19 @@ Follow these instructions to get a copy of the project up and running on your lo
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/Ommali8421/Star-Wars-charater-archive.git
-   cd Star-Wars-charater-archive
+   git clone https://github.com/Ommali8421/Pokemon-Archive.git
+   cd Pokemon-Archive
    ```
 
-2. **Install dependencies**
+2. **Set up environment variables**
+
+   Copy the `.env.example` file to `.env` and fill in your API keys:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Install dependencies**
 
    ```bash
    npm install
