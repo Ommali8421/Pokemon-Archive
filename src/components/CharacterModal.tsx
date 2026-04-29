@@ -85,12 +85,12 @@ export function CharacterModal({ person, onClose }: CharacterModalProps) {
           {/* Name / ID / types row */}
           <div className="w-full px-6 pt-4 pb-1 flex items-end justify-between gap-3" style={{ zIndex: 2 }}>
             <div>
-              <span style={{ fontSize: 11, fontFamily: "monospace", color: "rgba(255,255,255,0.55)" }}>
+              <span className={colors.text} style={{ fontSize: 11, fontFamily: "monospace", opacity: 0.7 }}>
                 #{person.id.toString().padStart(4, "0")}
               </span>
-              <h2 style={{ fontSize: 26, fontWeight: 800, color: "white", lineHeight: 1.2 }}>{person.name}</h2>
+              <h2 className={colors.text} style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.2 }}>{person.name}</h2>
               {genInfo && (
-                <span style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>
+                <span className={colors.text} style={{ fontSize: 11, opacity: 0.65 }}>
                   {genInfo.region} · Gen {person.generation}
                 </span>
               )}

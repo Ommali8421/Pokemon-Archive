@@ -3,7 +3,7 @@ import React from "react";
 export const Loader: React.FC = () => (
   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}>
     <img
-      src="/pokeball.webp"
+      src="/pokeball.png"
       alt="Loading…"
       className="loader-ball"
     />

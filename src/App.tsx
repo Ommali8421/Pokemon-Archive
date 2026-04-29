@@ -89,7 +89,7 @@ export default function App() {
 
           {/* Logo */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            <img src="/pokeball.webp" alt="Pokéball Logo" className="logo-ball" />
+            <img src="/pokeball.png" alt="Pokéball Logo" className="logo-ball" />
             <h1 style={{ fontSize: 18, fontWeight: 800, color: "var(--text)", letterSpacing: "-0.01em" }}>
               Pokémon <span style={{ color: "var(--red)" }}>Archive</span>
             </h1>
