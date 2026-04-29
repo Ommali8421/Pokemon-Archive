@@ -1,187 +1,247 @@
 import { useEffect, useState, useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Search, ChevronDown } from "lucide-react";
-import { Person, fetchAllCharacters } from "./services/swapi";
+import { Search, ChevronDown, Sun, Moon } from "lucide-react";
+import { Pokemon, fetchAllPokemon } from "./services/pokeapi";
 import { CharacterCard } from "./components/CharacterCard";
 import { CharacterModal } from "./components/CharacterModal";
 import { Loader } from "./components/Loader";
+import { FilterBar, FilterState, defaultFilters } from "./components/FilterBar";
 import { useDebounce } from "./hooks/useDebounce";
+import { useTheme } from "./context/ThemeContext";
 
-const ITEMS_PER_PAGE = 24;
+const ITEMS_PER_PAGE = 32;
 
 export default function App() {
-  const [allPeople, setAllPeople] = useState<Person[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
-  const [retryTrigger, setRetryTrigger] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
-  
+  const { theme, toggle } = useTheme();
+  const [allPokemon, setAllPokemon]       = useState<Pokemon[]>([]);
+  const [loading, setLoading]             = useState(true);
+  const [error, setError]                 = useState<string | null>(null);
+  const [visibleCount, setVisibleCount]   = useState(ITEMS_PER_PAGE);
+  const [selectedPokemon, setSelectedPokemon] = useState<Pokemon | null>(null);
+  const [retryTrigger, setRetryTrigger]   = useState(0);
+  const [searchQuery, setSearchQuery]     = useState("");
+  const [filters, setFilters]             = useState<FilterState>(defaultFilters);
+
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  // Reset visible count when search changes
-  useEffect(() => {
-    setVisibleCount(ITEMS_PER_PAGE);
-  }, [debouncedSearch]);
+  useEffect(() => { setVisibleCount(ITEMS_PER_PAGE); }, [debouncedSearch, filters]);
 
-  // Fetch all characters once
   useEffect(() => {
     let mounted = true;
-
-    async function loadPeople() {
+    async function load() {
       try {
         setLoading(true);
         setError(null);
-        
-        const data = await fetchAllCharacters();
-        
-        if (mounted) {
-          setAllPeople(data);
-        }
-      } catch (err) {
-        if (mounted) {
-          setError("Failed to load characters. Please try again later.");
-        }
+        const data = await fetchAllPokemon();
+        if (mounted) setAllPokemon(data);
+      } catch {
+        if (mounted) setError("Failed to load Pokémon. Please check your connection and try again.");
       } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+        if (mounted) setLoading(false);
       }
     }
-
-    loadPeople();
-
-    return () => {
-      mounted = false;
-    };
+    load();
+    return () => { mounted = false; };
   }, [retryTrigger]);
 
-  // Filter locally
-  const filteredPeople = useMemo(() => {
-    if (!debouncedSearch) return allPeople;
-    const lowerSearch = debouncedSearch.toLowerCase();
-    return allPeople.filter(person => 
-      person.name.toLowerCase().includes(lowerSearch)
-    );
-  }, [allPeople, debouncedSearch]);
+  const filteredPokemon = useMemo(() => {
+    let list = [...allPokemon];
 
-  const currentPeople = useMemo(() => {
-    return filteredPeople.slice(0, visibleCount);
-  }, [filteredPeople, visibleCount]);
+    if (debouncedSearch) {
+      const q = debouncedSearch.toLowerCase();
+      list = list.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        p.id.toString().includes(q) ||
+        p.types.some(t => t.toLowerCase().includes(q))
+      );
+    }
 
-  const handleLoadMore = () => {
-    setVisibleCount(prev => prev + ITEMS_PER_PAGE);
-  };
+    if (filters.types.length > 0)
+      list = list.filter(p => filters.types.every(t => p.types.includes(t)));
 
-  const handleRetry = () => {
-    setRetryTrigger((prev) => prev + 1);
-  };
+    if (filters.generation !== null)
+      list = list.filter(p => p.generation === filters.generation);
 
-  const hasMore = visibleCount < filteredPeople.length;
+    if (filters.isMega === true)      list = list.filter(p => p.isMega);
+    if (filters.isLegendary === true) list = list.filter(p => p.isLegendary);
+    if (filters.isMythical === true)  list = list.filter(p => p.isMythical);
+
+    switch (filters.sortBy) {
+      case "name":    list.sort((a, b) => a.name.localeCompare(b.name)); break;
+      case "hp":      list.sort((a, b) => b.stats.hp - a.stats.hp); break;
+      case "attack":  list.sort((a, b) => b.stats.attack - a.stats.attack); break;
+      case "speed":   list.sort((a, b) => b.stats.speed - a.stats.speed); break;
+      default:        list.sort((a, b) => a.id - b.id);
+    }
+
+    return list;
+  }, [allPokemon, debouncedSearch, filters]);
+
+  const currentPokemon = useMemo(() => filteredPokemon.slice(0, visibleCount), [filteredPokemon, visibleCount]);
+  const hasMore = visibleCount < filteredPokemon.length;
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/80 px-6 py-4 backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/80">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">
-            Star Wars Characters
-          </h1>
-          <div className="relative w-full max-w-md">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <Search className="h-5 w-5 text-gray-400" />
-            </div>
+    <div style={{ minHeight: "100vh" }}>
+
+      {/* ── Header ── */}
+      <header className="poke-header">
+        <div style={{ maxWidth: 1400, margin: "0 auto", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+
+          {/* Logo */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+            <img src="/pokeball.webp" alt="Pokéball Logo" className="logo-ball" />
+            <h1 style={{ fontSize: 18, fontWeight: 800, color: "var(--text)", letterSpacing: "-0.01em" }}>
+              Pokémon <span style={{ color: "var(--red)" }}>Archive</span>
+            </h1>
+          </div>
+
+          {/* Search */}
+          <div style={{ position: "relative", flex: 1, minWidth: 160 }}>
+            <Search size={15} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "var(--text-faint)", pointerEvents: "none" }} />
             <input
+              className="poke-search"
               type="text"
-              className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 pl-10 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
-              placeholder="Search characters..."
+              placeholder="Search by name, ID, or type…"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={e => setSearchQuery(e.target.value)}
             />
           </div>
+
+          {/* Count pill */}
+          {!loading && (
+            <div style={{
+              flexShrink: 0, padding: "5px 12px", borderRadius: 9999,
+              background: "var(--surface-2)", border: "1px solid var(--border)",
+              fontSize: 12, color: "var(--text-muted)", display: "flex", gap: 4
+            }}>
+              <span style={{ fontWeight: 700, color: "var(--text)" }}>{allPokemon.length}</span> Pokémon
+            </div>
+          )}
+
+          {/* Dark/Light toggle */}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={toggle}
+            style={{
+              flexShrink: 0, width: 38, height: 38, borderRadius: "50%",
+              background: "var(--surface-2)", border: "1px solid var(--border-2)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              cursor: "pointer", color: "var(--text)", transition: "background 0.2s",
+            }}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            <AnimatePresence mode="wait">
+              {theme === "dark" ? (
+                <motion.div key="sun" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                  <Sun size={16} />
+                </motion.div>
+              ) : (
+                <motion.div key="moon" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.2 }}>
+                  <Moon size={16} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
-        {loading ? (
-          <div className="flex h-64 items-center justify-center">
+      {/* ── Main ── */}
+      <main style={{ maxWidth: 1400, margin: "0 auto", padding: "24px 20px" }}>
+        {loading && allPokemon.length === 0 ? (
+          <div style={{ height: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Loader />
           </div>
         ) : error ? (
-          <div className="flex h-64 flex-col items-center justify-center text-center">
-            <div className="mb-4 text-red-500">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="h-12 w-12"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
-                />
-              </svg>
-            </div>
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Something went wrong</h2>
-            <p className="mt-2 text-gray-600 dark:text-gray-400">{error}</p>
+          <div style={{ height: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, textAlign: "center" }}>
+            <p style={{ fontSize: 18, color: "var(--red)" }}>{error}</p>
             <button
-              onClick={handleRetry}
-              className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+              onClick={() => setRetryTrigger(p => p + 1)}
+              style={{
+                padding: "10px 24px", borderRadius: 12, border: "none",
+                background: "var(--red)", color: "white", fontWeight: 700, fontSize: 14,
+                cursor: "pointer", boxShadow: "0 4px 16px var(--red-glow)",
+              }}
             >
               Try Again
             </button>
           </div>
         ) : (
           <>
+            {/* Filters */}
+            <div style={{ marginBottom: 20 }}>
+              <FilterBar
+                filters={filters}
+                onFilterChange={setFilters}
+                totalCount={allPokemon.length}
+                filteredCount={filteredPokemon.length}
+              />
+            </div>
+
+            {/* Grid */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              layout
+              style={{
+                display: "grid",
+                gap: 14,
+                gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))",
+              }}
             >
-              {currentPeople.map((person) => (
-                <CharacterCard
-                  key={person.id}
-                  person={person}
-                  onClick={setSelectedPerson}
-                />
-              ))}
+              <AnimatePresence mode="popLayout">
+                {currentPokemon.map((p) => (
+                  <CharacterCard key={p.id} person={p} onClick={setSelectedPokemon} />
+                ))}
+              </AnimatePresence>
             </motion.div>
 
-            {filteredPeople.length > 0 ? (
-              <div className="mt-12 flex justify-center">
-                {hasMore && (
-                  <button
-                    onClick={handleLoadMore}
-                    className="flex items-center gap-2 rounded-full bg-white px-8 py-3 text-sm font-medium text-gray-900 shadow-lg transition-all hover:bg-gray-50 hover:shadow-xl dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
-                  >
-                    Load More Characters
-                    <ChevronDown className="h-4 w-4" />
-                  </button>
-                )}
+            {/* Empty state */}
+            {filteredPokemon.length === 0 && (
+              <div style={{ padding: "80px 0", textAlign: "center" }}>
+                <p style={{ fontSize: 48, marginBottom: 12 }}>🔍</p>
+                <p style={{ fontSize: 16, color: "var(--text-muted)" }}>No Pokémon match your filters.</p>
+                <button
+                  onClick={() => { setFilters(defaultFilters); setSearchQuery(""); }}
+                  style={{ marginTop: 12, background: "none", border: "none", color: "var(--red)", fontSize: 13, cursor: "pointer", textDecoration: "underline" }}
+                >
+                  Clear all filters
+                </button>
               </div>
-            ) : (
-              <div className="flex h-64 flex-col items-center justify-center text-center">
-                <p className="text-lg text-gray-500 dark:text-gray-400">
-                  No characters found matching "{debouncedSearch}"
-                </p>
+            )}
+
+            {/* Load more */}
+            {hasMore && (
+              <div style={{ marginTop: 40, display: "flex", justifyContent: "center" }}>
+                <motion.button
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setVisibleCount(p => p + ITEMS_PER_PAGE)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 8,
+                    padding: "12px 32px", borderRadius: 14,
+                    background: "var(--surface-2)", border: "1px solid var(--border-2)",
+                    color: "var(--text)", fontSize: 14, fontWeight: 600, cursor: "pointer",
+                    boxShadow: "0 4px 20px var(--shadow)",
+                  }}
+                >
+                  Load More Pokémon
+                  <ChevronDown size={16} style={{ transition: "transform 0.2s" }} />
+                </motion.button>
               </div>
             )}
           </>
         )}
       </main>
 
+      {/* Modal */}
       <AnimatePresence>
-        {selectedPerson && (
-          <CharacterModal
-            person={selectedPerson}
-            onClose={() => setSelectedPerson(null)}
-          />
+        {selectedPokemon && (
+          <CharacterModal person={selectedPokemon} onClose={() => setSelectedPokemon(null)} />
         )}
       </AnimatePresence>
+
+      {/* Footer */}
+      <footer style={{ marginTop: 60, borderTop: "1px solid var(--border)", padding: "24px 20px", textAlign: "center", fontSize: 12, color: "var(--text-faint)" }}>
+        © 2025 Pokémon Archive · Data from <span style={{ color: "var(--text-muted)" }}>PokéAPI</span>
+      </footer>
     </div>
   );
 }

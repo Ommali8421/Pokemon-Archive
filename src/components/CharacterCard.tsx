@@ -1,61 +1,113 @@
-import { motion } from "motion/react";
 import React, { useState } from "react";
-import { Person } from "../services/swapi";
-import { getSpeciesColor } from "../lib/colors";
-import { cn } from "../lib/utils";
+import { motion, AnimatePresence } from "motion/react";
+import { Pokemon } from "../services/pokeapi";
+import { getTypeColor } from "../lib/colors";
+import { Star, Zap } from "lucide-react";
 
 interface CharacterCardProps {
-  person: Person;
-  onClick: (person: Person) => void;
+  person: Pokemon;
+  onClick: (person: Pokemon) => void;
 }
 
 export const CharacterCard: React.FC<CharacterCardProps> = ({ person, onClick }) => {
-  const colors = getSpeciesColor(person.species);
-  const [imageError, setImageError] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
-  
-  // Use API image, fallback to picsum if it fails
-  const imageUrl = imageError 
-    ? `https://picsum.photos/seed/${encodeURIComponent(person.name)}/400/300`
-    : person.image;
+  const mainType = person.types[0];
+  const colors = getTypeColor(mainType);
+
+  const totalStats =
+    person.stats.hp + person.stats.attack + person.stats.defense +
+    person.stats.specialAttack + person.stats.specialDefense + person.stats.speed;
+
+  const bstPct = Math.min(100, Math.round((totalStats / 720) * 100));
 
   return (
     <motion.div
-      whileHover={{ scale: 1.05, y: -5 }}
-      whileTap={{ scale: 0.95 }}
-      className={cn(
-        "group cursor-pointer overflow-hidden rounded-xl border-2 shadow-sm transition-all hover:shadow-xl",
-        colors.bg,
-        colors.border
-      )}
+      layout
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.88 }}
+      transition={{ type: "spring", stiffness: 300, damping: 28 }}
+      className="poke-card"
       onClick={() => onClick(person)}
     >
-      <div className="relative aspect-[3/4] overflow-hidden bg-gray-200">
+      {/* ── Image area ── */}
+      <div className={`poke-card-image-wrap ${colors.bg}`}>
+        {/* Pokéball watermark */}
+        <div className="poke-card-ball" />
+
+        {/* ID */}
+        <span className="poke-card-id">#{person.id.toString().padStart(4, "0")}</span>
+
+        {/* Special badges */}
+        {(person.isLegendary || person.isMythical || person.isMega) && (
+          <div className="poke-card-badges">
+            {person.isLegendary && (
+              <span className="poke-badge" style={{ background: "rgba(234,179,8,0.9)" }}>
+                <Star size={8} /> Legendary
+              </span>
+            )}
+            {person.isMythical && (
+              <span className="poke-badge" style={{ background: "rgba(168,85,247,0.9)" }}>
+                <Zap size={8} /> Mythical
+              </span>
+            )}
+            {person.isMega && (
+              <span className="poke-badge" style={{ background: "rgba(59,130,246,0.9)" }}>
+                ✨ Mega
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Pokémon image */}
         {!imageLoaded && (
-          <div className="absolute inset-0 animate-pulse bg-gray-300 dark:bg-gray-700" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div style={{
+              width: 32, height: 32, borderRadius: "50%",
+              border: "3px solid rgba(255,255,255,0.2)",
+              borderTopColor: "rgba(255,255,255,0.7)",
+              animation: "pokespin 0.9s linear infinite"
+            }} />
+          </div>
         )}
         <img
-          src={imageUrl}
+          src={person.image}
           alt={person.name}
-          className={cn(
-            "h-full w-full object-cover transition-all duration-700 group-hover:scale-110",
-            imageLoaded ? "opacity-100 scale-100" : "opacity-0 scale-105"
-          )}
-          loading="lazy"
           onLoad={() => setImageLoaded(true)}
-          onError={() => setImageError(true)}
+          loading="lazy"
+          style={{ opacity: imageLoaded ? 1 : 0, transition: "opacity 0.4s ease" }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 transition-opacity group-hover:opacity-80" />
-        <div className="absolute bottom-0 left-0 right-0 p-4">
-          <h3 className="text-xl font-bold text-white drop-shadow-md">{person.name}</h3>
-        </div>
       </div>
-      <div className={cn("p-4", colors.text)}>
-        <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider opacity-75">
-                {person.gender || "Unknown"}
-            </span>
-            <div className={cn("h-2 w-2 rounded-full", colors.accent)} />
+
+      {/* ── Info area ── */}
+      <div className="poke-card-body">
+        {/* Name */}
+        <div className="poke-card-name">{person.name}</div>
+
+        {/* Type pills */}
+        <div className="poke-card-types">
+          {person.types.map((type) => {
+            const tc = getTypeColor(type);
+            return (
+              <span key={type} className={`poke-type-pill ${tc.accent}`}>
+                {type}
+              </span>
+            );
+          })}
+        </div>
+
+        {/* BST bar */}
+        <div className="poke-card-bst">
+          <div className="poke-card-bst-label">
+            <span>Base Total</span>
+            <span style={{ color: "var(--text-muted)", fontWeight: 600 }}>{totalStats}</span>
+          </div>
+          <div className="poke-card-bst-bar">
+            <div
+              className={`poke-card-bst-fill ${colors.accent}`}
+              style={{ width: `${bstPct}%` }}
+            />
+          </div>
         </div>
       </div>
     </motion.div>

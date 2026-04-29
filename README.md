@@ -1,16 +1,17 @@
-# Star Wars Character Explorer
+# Pokémon Character Archive
 
-Explore the Star Wars universe with this interactive character explorer application. Built with modern web technologies, this app allows you to browse, search, and view detailed information about your favorite Star Wars characters.
+Explore the original 151 Pokémon with this interactive archive application. Built with modern web technologies, this app allows you to browse, search, and view detailed stats, abilities, and descriptions for every Pokémon from the Kanto region.
 
-![Star Wars Character Explorer Banner](https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6)
+![Pokémon Character Archive Banner](https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6)
 
 ## Features
 
-- **Character Browsing**: View a comprehensive list of Star Wars characters.
-- **Search Functionality**: Quickly find characters by name.
-- **Detailed Profiles**: Click on a character to view detailed information including species, homeworld, affiliations, and more.
+- **Pokémon Browsing**: View the complete list of Gen 1 Pokémon.
+- **Search & Filter**: Quickly find Pokémon by name, ID, or type.
+- **Detailed Profiles**: View official artwork, types, abilities, base stats, and pokedex descriptions.
+- **Type-Themed UI**: Dynamic styling based on Pokémon types.
 - **Responsive Design**: Optimized for both desktop and mobile devices.
-- **Modern UI**: Clean and intuitive interface with smooth animations.
+- **Modern UI**: Clean interface with smooth animations and a Pokéball loader.
 
 ## Tech Stack
 
@@ -20,7 +21,7 @@ Explore the Star Wars universe with this interactive character explorer applicat
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 - **Icons**: [Lucide React](https://lucide.dev/)
 - **Animations**: [Motion](https://motion.dev/)
-- **Data Fetching**: Native Fetch API
+- **Data Source**: [PokéAPI](https://pokeapi.co/)
 
 ## Getting Started
 
@@ -36,8 +37,8 @@ Follow these instructions to get a copy of the project up and running on your lo
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/yourusername/star-wars-character-explorer.git
-   cd star-wars-character-explorer
+   git clone https://github.com/Ommali8421/Star-Wars-charater-archive.git
+   cd Star-Wars-charater-archive
    ```
 
 2. **Install dependencies**
@@ -46,20 +47,7 @@ Follow these instructions to get a copy of the project up and running on your lo
    npm install
    ```
 
-3. **Set up environment variables**
-
-   Copy the example environment file and add your Gemini API key (if applicable).
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-   Edit `.env.local` and add your API key:
-   ```env
-   GEMINI_API_KEY=your_api_key_here
-   ```
-
-4. **Start the development server**
+3. **Start the development server**
 
    ```bash
    npm run dev
@@ -70,16 +58,15 @@ Follow these instructions to get a copy of the project up and running on your lo
 ## Project Structure
 
 ```
-star-wars-character-explorer/
+pokemon-character-archive/
 ├── src/
-│   ├── components/       # Reusable UI components
-│   ├── hooks/            # Custom React hooks
-│   ├── lib/              # Utility functions and constants
-│   ├── services/         # API service functions
-│   ├── App.tsx           # Main application component
+│   ├── components/       # Reusable UI components (Card, Modal, Loader)
+│   ├── hooks/            # Custom React hooks (useDebounce)
+│   ├── lib/              # Utility functions and type-specific colors
+│   ├── services/         # API service functions (pokeapi.ts)
+│   ├── App.tsx           # Main application logic and layout
 │   └── main.tsx          # Application entry point
 ├── public/               # Static assets
-├── .env.example          # Example environment variables
 ├── package.json          # Project dependencies and scripts
 ├── tsconfig.json         # TypeScript configuration
 └── vite.config.ts        # Vite configuration
@@ -101,5 +88,5 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ## Acknowledgments
 
-- Star Wars API provided by [akabab/starwars-api](https://github.com/akabab/starwars-api)
-- Design inspiration from various Star Wars UI concepts
+- Data provided by the excellent [PokéAPI](https://pokeapi.co/)
+- Images sourced from official Pokémon artwork
